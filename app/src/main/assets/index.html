@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>NoPop Checkers Cove</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; }
+  body {
+    font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: linear-gradient(180deg,#bfe8e2 0%,#8fd0c9 34%,#f6e3b8 78%,#f2d79b 100%);
+    color:#173f3a; touch-action: manipulation; user-select:none; -webkit-user-select:none;
+  }
+  #app { height:100%; display:flex; flex-direction:column; align-items:center; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); }
+  .screen { width:100%; max-width:520px; height:100%; display:flex; flex-direction:column; align-items:center; overflow-y:auto; }
+  .hidden { display:none !important; }
+
+  /* ---------- Menu ---------- */
+  .badge {
+    margin-top:6px; background:#0f5e57; color:#fff; font-weight:800; letter-spacing:.14em;
+    font-size:11px; padding:5px 12px; border-radius:999px; box-shadow:0 2px 6px rgba(0,0,0,.18);
+  }
+  h1.title { margin:10px 0 0; font-size:42px; line-height:1.05; color:#0c4a44; text-align:center;
+    text-shadow:0 2px 0 rgba(255,255,255,.55); }
+  .tagline { margin:4px 0 2px; font-size:16px; font-weight:700; color:#b34a24; }
+  .subtitle { margin:0 0 12px; font-size:14px; color:#2c5f58; text-align:center; }
+  .card {
+    width:100%; background:rgba(255,253,246,.92); border-radius:18px; padding:14px 16px;
+    box-shadow:0 6px 18px rgba(12,74,68,.18); margin-bottom:12px;
+  }
+  .card h2 { margin:0 0 8px; font-size:13px; letter-spacing:.12em; text-transform:uppercase; color:#0f5e57; }
+  .seg { display:flex; gap:8px; }
+  .seg button {
+    flex:1; padding:11px 4px; font-size:15px; font-weight:700; border-radius:12px; cursor:pointer;
+    border:2px solid #bcd9d2; background:#eef7f3; color:#2c5f58;
+  }
+  .seg button.on { background:#0f7a6d; border-color:#0f7a6d; color:#fff; }
+  .seg button:disabled { opacity:.38; }
+  .toggle-row { display:flex; align-items:center; justify-content:space-between; padding:8px 0; font-size:15px; font-weight:600; }
+  .toggle-row small { display:block; font-weight:400; color:#5b7d76; font-size:12.5px; }
+  .switch { position:relative; width:52px; height:30px; flex:0 0 auto; margin-left:12px; }
+  .switch input { opacity:0; width:100%; height:100%; position:absolute; margin:0; cursor:pointer; z-index:2; }
+  .switch .track { position:absolute; inset:0; background:#c8d8d2; border-radius:999px; transition:background .15s; }
+  .switch .track::after { content:""; position:absolute; top:3px; left:3px; width:24px; height:24px;
+    background:#fff; border-radius:50%; box-shadow:0 1px 4px rgba(0,0,0,.3); transition:left .15s; }
+  .switch input:checked + .track { background:#0f7a6d; }
+  .switch input:checked + .track::after { left:25px; }
+  #playBtn {
+    width:100%; padding:16px; font-size:21px; font-weight:800; color:#fff; cursor:pointer;
+    background:linear-gradient(180deg,#f0734a,#dd5527); border:none; border-radius:16px;
+    box-shadow:0 5px 0 #a93e18, 0 10px 18px rgba(0,0,0,.2);
+  }
+  #playBtn:active { transform:translateY(3px); box-shadow:0 2px 0 #a93e18; }
+  .record { text-align:center; font-size:14px; color:#2c5f58; margin:10px 0 2px; font-weight:600; }
+  .howto { font-size:14px; line-height:1.5; color:#33554f; }
+  .howto p { margin:0 0 7px; }
+  .credit { margin-top:auto; padding:10px 0 2px; font-size:13px; color:#2c5f58; font-weight:600; text-align:center; }
+
+  /* ---------- Game ---------- */
+  #gameScreen { overflow:hidden; }
+  .topbar { width:100%; display:flex; align-items:center; gap:8px; padding:2px 0 8px; }
+  .iconbtn {
+    width:40px; height:40px; flex:0 0 auto; border-radius:12px; border:none; cursor:pointer;
+    background:rgba(255,253,246,.9); color:#0c4a44; font-size:19px; font-weight:800;
+    box-shadow:0 2px 6px rgba(12,74,68,.2); display:flex; align-items:center; justify-content:center;
+  }
+  .hud {
+    flex:1; background:rgba(12,60,55,.55); color:#eafffa; border-radius:12px; padding:6px 10px;
+    font-size:13px; font-weight:700; display:flex; justify-content:space-between; gap:6px; align-items:center;
+  }
+  .hud .dot { display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:5px; vertical-align:-1px;
+    box-shadow:inset 0 -2px 3px rgba(0,0,0,.35), 0 0 0 1.5px rgba(255,255,255,.65); }
+  .dot.coral { background:#e4572e; } .dot.deep { background:#173f5f; }
+  #status { width:100%; text-align:center; font-size:17px; font-weight:800; color:#0c4a44; min-height:24px; margin:2px 0 8px;
+    text-shadow:0 1px 0 rgba(255,255,255,.6); }
+  #boardWrap {
+    width:min(94vw, 480px, calc(100dvh - 215px)); aspect-ratio:1/1; flex:0 0 auto;
+    background:linear-gradient(145deg,#8a5a33,#6e4525); border-radius:14px; padding:9px;
+    box-shadow:0 10px 24px rgba(60,35,10,.35), inset 0 2px 3px rgba(255,255,255,.35);
+  }
+  #board { width:100%; height:100%; display:grid; grid-template-columns:repeat(8,1fr); grid-template-rows:repeat(8,1fr);
+    border-radius:7px; overflow:hidden; }
+  .sq { position:relative; display:flex; align-items:center; justify-content:center; }
+  .sq.light { background:#f2dfba; }
+  .sq.dark { background:#3a9188; }
+  .sq.lastmove::before { content:""; position:absolute; inset:0; background:rgba(255,213,79,.45); }
+  .sq.selected::before { content:""; position:absolute; inset:0; background:rgba(255,213,79,.75); }
+  .sq.hintfrom::before, .sq.hintto::before { content:""; position:absolute; inset:0; background:rgba(124,77,255,.45); }
+  .sq .dest { position:absolute; width:34%; height:34%; border-radius:50%; background:rgba(255,213,79,.95);
+    box-shadow:0 0 0 3px rgba(120,80,0,.35); z-index:3; pointer-events:none; animation:pulse .8s ease-in-out infinite alternate; }
+  .sq .dest.capture { width:88%; height:88%; background:transparent; border:4px solid rgba(255,213,79,.95); }
+  @keyframes pulse { from { transform:scale(.88);} to { transform:scale(1.08);} }
+  .piece {
+    width:82%; height:82%; border-radius:50%; position:relative; z-index:2; pointer-events:none;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 3px 5px rgba(0,0,0,.4), inset 0 -4px 6px rgba(0,0,0,.35), inset 0 3px 4px rgba(255,255,255,.45);
+  }
+  .piece::after { content:""; position:absolute; inset:14%; border-radius:50%;
+    border:2.5px solid rgba(255,255,255,.4); box-shadow:inset 0 2px 3px rgba(0,0,0,.3); }
+  .piece.coral { background:radial-gradient(circle at 35% 30%, #ff9a6b, #e4572e 55%, #b23a17); }
+  .piece.deep { background:radial-gradient(circle at 35% 30%, #4d7fa8, #173f5f 55%, #0d2942); }
+  .piece .crown { font-size:clamp(15px,4.6vw,24px); color:#ffd54f; z-index:2; text-shadow:0 1px 2px rgba(0,0,0,.6); line-height:1; }
+  .piece.movable { animation:wiggle 1.1s ease-in-out infinite; }
+  @keyframes wiggle { 0%,100% { transform:translateY(0);} 50% { transform:translateY(-4%);} }
+  .piece.justmoved { animation:pop .3s ease-out; }
+  @keyframes pop { 0% { transform:scale(1.18);} 100% { transform:scale(1);} }
+
+  .controls { width:100%; max-width:480px; display:flex; gap:8px; margin-top:12px; }
+  .controls button {
+    flex:1; padding:12px 2px; font-size:15px; font-weight:800; border-radius:13px; cursor:pointer;
+    border:none; background:rgba(255,253,246,.94); color:#0c4a44; box-shadow:0 3px 8px rgba(12,74,68,.22);
+  }
+  .controls button:disabled { opacity:.4; }
+  .controls button.primary { background:#0f7a6d; color:#fff; }
+  .mini-badge { margin-top:10px; font-size:10.5px; letter-spacing:.13em; font-weight:800; color:rgba(12,74,68,.62); text-align:center; }
+
+  /* ---------- Overlays (pause / end — only when tapped or game over) ---------- */
+  .overlay { position:fixed; inset:0; background:rgba(8,40,37,.55); display:flex; align-items:center; justify-content:center; z-index:10; padding:18px; }
+  .sheet { width:100%; max-width:400px; background:#fffdf6; border-radius:20px; padding:22px 20px; text-align:center;
+    box-shadow:0 16px 40px rgba(0,0,0,.35); }
+  .sheet h2 { margin:0 0 6px; font-size:30px; color:#0c4a44; }
+  .sheet p { margin:0 0 16px; color:#33554f; font-size:15px; line-height:1.45; }
+  .sheet button { width:100%; padding:14px; margin-top:9px; font-size:17px; font-weight:800; border-radius:14px;
+    border:none; cursor:pointer; background:#eef7f3; color:#0c4a44; }
+  .sheet button.primary { background:linear-gradient(180deg,#f0734a,#dd5527); color:#fff; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- MENU -->
+  <div id="menuScreen" class="screen">
+    <div class="badge">AD-FREE GAMES AND APPS</div>
+    <h1 class="title">🏖️ Checkers Cove</h1>
+    <div class="tagline">No ads. No popups. Just play.</div>
+    <p class="subtitle">Classic checkers by the sea — out-jump the computer<br>or pass and play with a friend.</p>
+
+    <div class="card">
+      <h2>Mode</h2>
+      <div class="seg" id="modeSeg">
+        <button data-mode="ai" type="button">🤖 Vs Computer</button>
+        <button data-mode="2p" type="button">👥 2 Players</button>
+      </div>
+      <h2 style="margin-top:14px;">Difficulty</h2>
+      <div class="seg" id="diffSeg">
+        <button data-diff="easy" type="button">Easy</button>
+        <button data-diff="medium" type="button">Medium</button>
+        <button data-diff="hard" type="button">Hard</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="toggle-row">
+        <span>Must capture<small>If a jump is available, you have to take it.</small></span>
+        <label class="switch"><input type="checkbox" id="forcedToggle"><span class="track"></span></label>
+      </div>
+      <div class="toggle-row">
+        <span>Sound<small>Gentle synthesized clicks and chimes.</small></span>
+        <label class="switch"><input type="checkbox" id="soundToggle"><span class="track"></span></label>
+      </div>
+    </div>
+
+    <button id="playBtn" type="button">▶ Play</button>
+    <div class="record" id="recordLine"></div>
+
+    <div class="card howto" style="margin-top:12px;">
+      <h2>How to play</h2>
+      <p>🔴 You are <b>Coral</b> and move first. Tap one of your pieces, then tap a glowing square to move diagonally.</p>
+      <p>🦘 Jump over a neighbouring rival piece into the empty square beyond to capture it. If another jump is waiting, the same piece keeps going!</p>
+      <p>👑 Reach the far shore to become a <b>King</b> — kings move and capture both forwards and backwards.</p>
+      <p>🏆 Win by capturing every rival piece, or by leaving your rival with no legal move. If nobody captures or crowns a king for 40 moves each, the game is a draw.</p>
+      <p>💡 Stuck? Tap <b>Hint</b> and the cove will suggest a move. <b>Undo</b> takes back your last turn.</p>
+    </div>
+
+    <div class="credit">NoPop by Maximozzilla</div>
+  </div>
+
+  <!-- GAME -->
+  <div id="gameScreen" class="screen hidden">
+    <div class="topbar">
+      <button class="iconbtn" id="menuBtn" type="button" aria-label="Menu">⌂</button>
+      <div class="hud">
+        <span><span class="dot coral"></span>Coral <span id="coralCount">12</span></span>
+        <span id="turnLabel">Coral to move</span>
+        <span><span class="dot deep"></span>Deep <span id="deepCount">12</span></span>
+      </div>
+      <button class="iconbtn" id="muteBtn" type="button" aria-label="Sound on or off">🔊</button>
+      <button class="iconbtn" id="pauseBtn" type="button" aria-label="Pause">⏸</button>
+    </div>
+    <div id="status">Your turn</div>
+    <div id="boardWrap"><div id="board"></div></div>
+    <div class="controls">
+      <button id="undoBtn" type="button">↩ Undo</button>
+      <button id="hintBtn" type="button">💡 Hint</button>
+      <button id="doneBtn" type="button" class="primary hidden">✓ Done</button>
+      <button id="restartBtn" type="button">⟳ Restart</button>
+    </div>
+    <div class="mini-badge">NOPOP · AD-FREE GAMES AND APPS · NO ADS. NO POPUPS. JUST PLAY.</div>
+  </div>
+</div>
+
+<!-- PAUSE (only when tapped) -->
+<div id="pauseOverlay" class="overlay hidden">
+  <div class="sheet">
+    <h2>⏸ Paused</h2>
+    <p id="pauseInfo">Take a breath of sea air.</p>
+    <button id="resumeBtn" class="primary" type="button">▶ Keep playing</button>
+    <button id="pauseRestartBtn" type="button">⟳ Restart game</button>
+    <button id="pauseMenuBtn" type="button">⌂ Back to menu</button>
+  </div>
+</div>
+
+<!-- END (only after the game finishes) -->
+<div id="endOverlay" class="overlay hidden">
+  <div class="sheet">
+    <h2 id="endTitle">🏆 You win!</h2>
+    <p id="endText"></p>
+    <button id="againBtn" class="primary" type="button">▶ Play again</button>
+    <button id="endMenuBtn" type="button">⌂ Back to menu</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= Core checkers logic (pure, testable) =================
+   Board: array of 64, index = row*8+col. Row 0 is the top (Deep's shore),
+   row 7 the bottom (Coral's shore). Values: 0 empty, 1 Coral man,
+   2 Deep man, 3 Coral king, 4 Deep king. Coral moves towards row 0,
+   Deep towards row 7. Men move and capture forwards only; kings both ways.
+   A man crowned on the far row ends the turn at once (classic rules). */
+var EMPTY = 0, CORAL = 1, DEEP = 2;
+var DRAW_PLIES = 80; /* 40 moves by each side with no capture or crowning */
+
+function ownerOf(v) { return v === 1 || v === 3 ? CORAL : (v === 2 || v === 4 ? DEEP : 0); }
+function isKing(v) { return v === 3 || v === 4; }
+function opponent(side) { return side === CORAL ? DEEP : CORAL; }
+function rowOf(i) { return (i / 8) | 0; }
+function colOf(i) { return i % 8; }
+function idx(r, c) { return r * 8 + c; }
+function inBoard(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
+
+function initialBoard() {
+  var b = new Array(64).fill(0);
+  for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) {
+    if ((r + c) % 2 !== 1) continue;
+    if (r < 3) b[idx(r, c)] = 2;
+    else if (r > 4) b[idx(r, c)] = 1;
+  }
+  return b;
+}
+function countPieces(board, side) {
+  var n = 0;
+  for (var i = 0; i < 64; i++) if (ownerOf(board[i]) === side) n++;
+  return n;
+}
+function dirsFor(v) {
+  if (isKing(v)) return [[-1,-1],[-1,1],[1,-1],[1,1]];
+  return ownerOf(v) === CORAL ? [[-1,-1],[-1,1]] : [[1,-1],[1,1]];
+}
+function farRow(side) { return side === CORAL ? 0 : 7; }
+
+/* All capture sequences starting with the piece at `pos`.
+   forced=true  -> only maximal sequences (must keep jumping).
+   forced=false -> every stopping point is also a legal move. */
+function capturesFrom(board, pos, forced, out) {
+  var v = board[pos], side = ownerOf(v);
+  function extend(bd, at, path, caps) {
+    var found = false, r = rowOf(at), c = colOf(at), dirs = dirsFor(v);
+    for (var d = 0; d < dirs.length; d++) {
+      var mr = r + dirs[d][0], mc = c + dirs[d][1];
+      var lr = r + 2 * dirs[d][0], lc = c + 2 * dirs[d][1];
+      if (!inBoard(lr, lc)) continue;
+      var mid = idx(mr, mc), land = idx(lr, lc);
+      if (ownerOf(bd[mid]) !== opponent(side) || bd[land] !== EMPTY) continue;
+      found = true;
+      var nb = bd.slice();
+      nb[at] = EMPTY; nb[mid] = EMPTY; nb[land] = v;
+      var npath = path.concat([land]), ncaps = caps.concat([mid]);
+      if (!isKing(v) && lr === farRow(side)) {
+        out.push({ from: pos, to: land, path: npath, captures: ncaps }); /* crowned: turn ends */
+      } else {
+        if (!forced) out.push({ from: pos, to: land, path: npath, captures: ncaps });
+        var deeper = extend(nb, land, npath, ncaps);
+        if (forced && !deeper) out.push({ from: pos, to: land, path: npath, captures: ncaps });
+      }
+    }
+    return found;
+  }
+  extend(board, pos, [pos], []);
+  return out;
+}
+function simpleMovesFrom(board, pos, out) {
+  var v = board[pos], r = rowOf(pos), c = colOf(pos), dirs = dirsFor(v);
+  for (var d = 0; d < dirs.length; d++) {
+    var nr = r + dirs[d][0], nc = c + dirs[d][1];
+    if (inBoard(nr, nc) && board[idx(nr, nc)] === EMPTY)
+      out.push({ from: pos, to: idx(nr, nc), path: [pos, idx(nr, nc)], captures: [] });
+  }
+  return out;
+}
+/* Every legal full move for `side`. */
+function legalMoves(board, side, forced) {
+  var caps = [], i;
+  for (i = 0; i < 64; i++) if (ownerOf(board[i]) === side) capturesFrom(board, i, forced, caps);
+  if (forced && caps.length) return caps;
+  var moves = caps;
+  for (i = 0; i < 64; i++) if (ownerOf(board[i]) === side) simpleMovesFrom(board, i, moves);
+  return moves;
+}
+/* Apply a full move; returns {board, captured, promoted}. Input untouched. */
+function applyMove(board, move) {
+  var nb = board.slice(), v = nb[move.from], promoted = false;
+  nb[move.from] = EMPTY;
+  for (var i = 0; i < move.captures.length; i++) nb[move.captures[i]] = EMPTY;
+  if (!isKing(v) && rowOf(move.to) === farRow(ownerOf(v))) { v = ownerOf(v) === CORAL ? 3 : 4; promoted = true; }
+  nb[move.to] = v;
+  return { board: nb, captured: move.captures.length, promoted: promoted };
+}
+/* Apply one step (simple move or single jump) for tap-by-tap play. */
+function applyStep(board, from, to) {
+  var nb = board.slice(), v = nb[from], captured = -1, promoted = false;
+  if (Math.abs(rowOf(to) - rowOf(from)) === 2) {
+    captured = idx((rowOf(from) + rowOf(to)) / 2, (colOf(from) + colOf(to)) / 2);
+    nb[captured] = EMPTY;
+  }
+  nb[from] = EMPTY;
+  if (!isKing(v) && rowOf(to) === farRow(ownerOf(v))) { v = ownerOf(v) === CORAL ? 3 : 4; promoted = true; }
+  nb[to] = v;
+  return { board: nb, captured: captured, promoted: promoted };
+}
+/* Winner if `sideToMove` has no pieces or no legal move, else 0. */
+function winner(board, sideToMove, forced) {
+  if (countPieces(board, sideToMove) === 0) return opponent(sideToMove);
+  if (legalMoves(board, sideToMove, forced).length === 0) return opponent(sideToMove);
+  return 0;
+}
+
+/* ---------------- AI: negamax with alpha-beta ---------------- */
+function evaluate(board, side) {
+  var score = 0;
+  for (var i = 0; i < 64; i++) {
+    var v = board[i]; if (!v) continue;
+    var s = ownerOf(v), r = rowOf(i), c = colOf(i), val;
+    if (isKing(v)) {
+      val = 300 + (3.5 - Math.abs(3.5 - c)) * 2 + (3.5 - Math.abs(3.5 - r)) * 2;
+    } else {
+      var advance = s === CORAL ? (7 - r) : r;
+      val = 100 + advance * 5;
+      if (c >= 2 && c <= 5 && r >= 2 && r <= 5) val += 6;         /* centre */
+      if ((s === CORAL && r === 7) || (s === DEEP && r === 0)) val += 8; /* guard the shore */
+      if (c === 0 || c === 7) val += 3;                            /* edge safety */
+    }
+    score += s === side ? val : -val;
+  }
+  return score;
+}
+function orderMoves(moves) {
+  moves.sort(function (a, b) { return b.captures.length - a.captures.length; });
+  return moves;
+}
+var MATE = 100000;
+function negamax(board, side, depth, alpha, beta, forced, clock) {
+  var moves = legalMoves(board, side, forced);
+  if (moves.length === 0) return -MATE - depth * 10; /* no move = loss; sooner is worse */
+  if (clock >= DRAW_PLIES) return 0;
+  if (depth === 0) return evaluate(board, side);
+  orderMoves(moves);
+  var best = -Infinity;
+  for (var i = 0; i < moves.length; i++) {
+    var res = applyMove(board, moves[i]);
+    var nclock = (res.captured > 0 || res.promoted) ? 0 : clock + 1;
+    var sc = -negamax(res.board, opponent(side), depth - 1, -beta, -alpha, forced, nclock);
+    if (sc > best) best = sc;
+    if (best > alpha) alpha = best;
+    if (alpha >= beta) break;
+  }
+  return best;
+}
+var DIFF_DEPTH = { easy: 2, medium: 4, hard: 6 };
+/* Pick a legal move for `side`. Easy sometimes picks a merely-okay move. */
+function chooseMove(board, side, difficulty, forced, clock, rng) {
+  rng = rng || Math.random;
+  var moves = legalMoves(board, side, forced);
+  if (!moves.length) return null;
+  if (moves.length === 1) return moves[0];
+  var depth = DIFF_DEPTH[difficulty] || 4;
+  orderMoves(moves);
+  var scored = [];
+  for (var i = 0; i < moves.length; i++) {
+    var res = applyMove(board, moves[i]);
+    var nclock = (res.captured > 0 || res.promoted) ? 0 : (clock || 0) + 1;
+    var sc = -negamax(res.board, opponent(side), depth - 1, -Infinity, Infinity, forced, nclock);
+    scored.push({ move: moves[i], score: sc });
+  }
+  scored.sort(function (a, b) { return b.score - a.score; });
+  if (difficulty === "easy") {
+    var pool = scored.filter(function (s) { return s.score >= scored[0].score - 90; });
+    if (pool.length > 1 && rng() < 0.55) return pool[(rng() * pool.length) | 0].move;
+    return scored[0].move;
+  }
+  if (difficulty === "medium") {
+    var near = scored.filter(function (s) { return s.score >= scored[0].score - 12; });
+    return near[(rng() * near.length) | 0].move;
+  }
+  var best = scored.filter(function (s) { return s.score === scored[0].score; });
+  return best[(rng() * best.length) | 0].move;
+}
+/* A strong suggested move for the player (used by Hint). */
+function hintMove(board, side, forced, clock) {
+  return chooseMove(board, side, "hard", forced, clock, function () { return 0; });
+}
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = {
+    EMPTY: EMPTY, CORAL: CORAL, DEEP: DEEP, DRAW_PLIES: DRAW_PLIES,
+    ownerOf: ownerOf, isKing: isKing, opponent: opponent, rowOf: rowOf, colOf: colOf, idx: idx,
+    initialBoard: initialBoard, countPieces: countPieces, capturesFrom: capturesFrom,
+    simpleMovesFrom: simpleMovesFrom, legalMoves: legalMoves, applyMove: applyMove,
+    applyStep: applyStep, winner: winner, evaluate: evaluate, chooseMove: chooseMove, hintMove: hintMove
+  };
+}
+
+/* ================= UI ================= */
+if (typeof document !== "undefined") (function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var SAVE_KEY = "checkersCove.v1";
+  var settings = { mode: "ai", diff: "medium", forced: true, sound: true, record: { w: 0, d: 0, l: 0 } };
+  try {
+    var saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
+    if (saved) for (var k in settings) if (saved[k] !== undefined) settings[k] = saved[k];
+  } catch (e) {}
+  function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(settings)); } catch (e) {} }
+
+  /* ---- sound (synthesized, no files) ---- */
+  var audioCtx = null;
+  function tone(freq, dur, type, vol, delay) {
+    if (!settings.sound) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      var t = audioCtx.currentTime + (delay || 0);
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || "sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol || 0.12, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t + dur + 0.02);
+    } catch (e) {}
+  }
+  function sfx(name) {
+    if (name === "select") tone(660, 0.07, "sine", 0.05);
+    else if (name === "move") { tone(320, 0.1, "triangle", 0.14); tone(210, 0.12, "sine", 0.1, 0.02); }
+    else if (name === "capture") { tone(180, 0.14, "triangle", 0.2); tone(520, 0.1, "sine", 0.1, 0.05); }
+    else if (name === "king") { tone(523, 0.14, "sine", 0.12); tone(659, 0.14, "sine", 0.12, 0.11); tone(784, 0.22, "sine", 0.13, 0.22); }
+    else if (name === "win") [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.24, "sine", 0.13, i * 0.14); });
+    else if (name === "lose") [392, 330, 262].forEach(function (f, i) { tone(f, 0.26, "sine", 0.11, i * 0.17); });
+    else if (name === "draw") { tone(440, 0.2, "sine", 0.1); tone(440, 0.28, "sine", 0.1, 0.2); }
+  }
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+
+  /* ---- game state ---- */
+  var board, turn, clock, history, selected, destinations, chainFrom, busy, gameOver, lastFrom, lastTo, hintSquares;
+  function humanTurn() { return settings.mode === "2p" || turn === CORAL; }
+  function sideName(s) { return s === CORAL ? "Coral" : "Deep"; }
+
+  function newGame() {
+    board = initialBoard(); turn = CORAL; clock = 0; history = [];
+    selected = -1; destinations = []; chainFrom = -1; busy = false; gameOver = false;
+    lastFrom = lastTo = -1; hintSquares = null;
+    $("endOverlay").classList.add("hidden");
+    $("pauseOverlay").classList.add("hidden");
+    render();
+  }
+  function snapshot() { return { board: board.slice(), turn: turn, clock: clock }; }
+
+  function movablePieces() {
+    var moves = legalMoves(board, turn, settings.forced), set = {};
+    moves.forEach(function (m) { set[m.from] = true; });
+    return set;
+  }
+  /* First-step destinations for the selected piece (or chain piece). */
+  function stepsFor(pos) {
+    var steps = [], seen = {};
+    if (chainFrom >= 0) {
+      capturesFrom(board, pos, settings.forced, []).forEach(function (m) {
+        var to = m.path[1];
+        if (!seen[to]) { seen[to] = true; steps.push({ to: to, capture: true }); }
+      });
+      return steps;
+    }
+    legalMoves(board, turn, settings.forced).forEach(function (m) {
+      if (m.from !== pos) return;
+      var to = m.path[1];
+      if (!seen[to]) { seen[to] = true; steps.push({ to: to, capture: m.captures.length > 0 }); }
+    });
+    return steps;
+  }
+
+  function render() {
+    var el = $("board"); el.innerHTML = "";
+    var movable = (!busy && !gameOver && humanTurn()) ? movablePieces() : {};
+    var destMap = {};
+    destinations.forEach(function (d) { destMap[d.to] = d; });
+    for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) {
+      var i = idx(r, c), sq = document.createElement("div");
+      sq.className = "sq " + ((r + c) % 2 === 1 ? "dark" : "light");
+      if (i === lastFrom || i === lastTo) sq.classList.add("lastmove");
+      if (i === selected) sq.classList.add("selected");
+      if (hintSquares && i === hintSquares.from) sq.classList.add("hintfrom");
+      if (hintSquares && i === hintSquares.to) sq.classList.add("hintto");
+      var v = board[i];
+      if (v) {
+        var p = document.createElement("div");
+        p.className = "piece " + (ownerOf(v) === CORAL ? "coral" : "deep");
+        if (movable[i] && selected < 0 && chainFrom < 0) p.classList.add("movable");
+        if (i === lastTo) p.classList.add("justmoved");
+        if (isKing(v)) p.innerHTML = '<span class="crown">♛</span>';
+        sq.appendChild(p);
+      }
+      if (destMap[i]) {
+        var d = document.createElement("div");
+        d.className = "dest" + (destMap[i].capture ? " capture" : "");
+        sq.appendChild(d);
+      }
+      (function (pos) { sq.addEventListener("click", function () { onSquare(pos); }); })(i);
+      el.appendChild(sq);
+    }
+    $("coralCount").textContent = countPieces(board, CORAL) + " · captured " + (12 - countPieces(board, DEEP));
+    $("deepCount").textContent = countPieces(board, DEEP) + " · captured " + (12 - countPieces(board, CORAL));
+    $("turnLabel").textContent = gameOver ? "Game over" : sideName(turn) + " to move";
+    $("doneBtn").classList.toggle("hidden", !(chainFrom >= 0 && !settings.forced && humanTurn() && !busy));
+    $("undoBtn").disabled = busy || history.length === 0;
+    $("hintBtn").disabled = busy || gameOver || !humanTurn() || chainFrom >= 0;
+    $("muteBtn").textContent = settings.sound ? "🔊" : "🔇";
+    if (!gameOver) {
+      if (busy) $("status").textContent = "🤖 Computer is thinking…";
+      else if (chainFrom >= 0) $("status").textContent = settings.forced ? "🦘 Jump again!" : "🦘 Jump again, or tap Done";
+      else if (settings.mode === "ai") $("status").textContent = turn === CORAL ? "🔴 Your turn" : "🔵 Computer's turn";
+      else $("status").textContent = (turn === CORAL ? "🔴 Coral" : "🔵 Deep") + " to move";
+    }
+  }
+
+  function onSquare(pos) {
+    if (busy || gameOver || !humanTurn()) return;
+    hintSquares = null;
+    var dest = null;
+    destinations.forEach(function (d) { if (d.to === pos) dest = d; });
+    if (dest && selected >= 0) { doStep(selected, pos); return; }
+    if (chainFrom >= 0) return; /* must continue with the same piece */
+    if (ownerOf(board[pos]) === turn && movablePieces()[pos]) {
+      selected = pos; destinations = stepsFor(pos); sfx("select"); render();
+    } else if (selected >= 0) {
+      selected = -1; destinations = []; render();
+    }
+  }
+
+  /* One tap-step by the human; handles multi-jump chaining. */
+  function doStep(from, to) {
+    if (chainFrom < 0) history.push(snapshot());
+    var res = applyStep(board, from, to);
+    board = res.board; lastFrom = from; lastTo = to;
+    selected = -1; destinations = [];
+    if (res.captured >= 0) { sfx("capture"); buzz(25); } else { sfx("move"); buzz(10); }
+    if (res.promoted) { sfx("king"); finishTurn(true, res.captured >= 0); return; }
+    if (res.captured >= 0) {
+      var more = capturesFrom(board, to, settings.forced, []);
+      if (more.length) {
+        chainFrom = to; selected = to; destinations = stepsFor(to);
+        render(); return;
+      }
+    }
+    finishTurn(false, res.captured >= 0 || chainFrom >= 0);
+  }
+  function finishTurn(promoted, capturedAny) {
+    chainFrom = -1; selected = -1; destinations = [];
+    clock = (capturedAny || promoted) ? 0 : clock + 1;
+    turn = opponent(turn);
+    render();
+    if (checkEnd()) return;
+    if (!humanTurn()) aiTurn();
+  }
+  function checkEnd() {
+    var w = winner(board, turn, settings.forced);
+    if (w) { endGame(w); return true; }
+    if (clock >= DRAW_PLIES) { endGame(0); return true; }
+    return false;
+  }
+  function endGame(w) {
+    gameOver = true; busy = false; render();
+    var title, text;
+    if (settings.mode === "ai") {
+      if (w === CORAL) { settings.record.w++; title = "🏆 You win!"; text = "Splendid jumping, captain of the cove!"; sfx("win"); }
+      else if (w === DEEP) { settings.record.l++; title = "🌊 Computer wins"; text = "The tide went the other way this time. Try again!"; sfx("lose"); }
+      else { settings.record.d++; title = "🤝 It's a draw"; text = "Forty quiet moves each — honours even at the cove."; sfx("draw"); }
+      save(); updateRecord();
+    } else {
+      if (w) { title = "🏆 " + sideName(w) + " wins!"; text = "Well played, both of you!"; sfx("win"); }
+      else { title = "🤝 It's a draw"; text = "Forty quiet moves each — honours even at the cove."; sfx("draw"); }
+    }
+    $("endTitle").textContent = title;
+    $("endText").textContent = text;
+    setTimeout(function () { $("endOverlay").classList.remove("hidden"); }, 650);
+  }
+
+  function aiTurn() {
+    busy = true; render();
+    setTimeout(function () {
+      var move = chooseMove(board, turn, settings.diff, settings.forced, clock);
+      if (!move) { busy = false; checkEnd(); return; }
+      history.push(snapshot());
+      animateMove(move, 0, function () {
+        busy = false;
+        clock = aiClockReset ? 0 : clock + 1; /* reset on capture or crowning */
+        turn = opponent(turn);
+        render();
+        checkEnd();
+      });
+    }, 420);
+  }
+  var aiClockReset = false;
+  function animateMove(move, step, done) {
+    if (step === 0) aiClockReset = move.captures.length > 0;
+    if (step >= move.path.length - 1) { done(); return; }
+    var from = move.path[step], to = move.path[step + 1];
+    var res = applyStep(board, from, to);
+    board = res.board; lastFrom = from; lastTo = to;
+    if (res.promoted) aiClockReset = true;
+    if (res.captured >= 0) { sfx("capture"); buzz(20); } else sfx("move");
+    if (res.promoted) sfx("king");
+    render();
+    setTimeout(function () { animateMove(move, step + 1, done); }, move.path.length > 2 ? 430 : 120);
+  }
+
+  /* ---- controls ---- */
+  $("undoBtn").addEventListener("click", function () {
+    if (busy || !history.length) return;
+    gameOver = false; $("endOverlay").classList.add("hidden");
+    var snap;
+    if (chainFrom >= 0) { snap = history.pop(); }
+    else if (settings.mode === "ai") {
+      snap = history.pop();
+      if (snap.turn !== CORAL && history.length) snap = history.pop();
+    } else snap = history.pop();
+    board = snap.board; turn = snap.turn; clock = snap.clock;
+    chainFrom = -1; selected = -1; destinations = []; hintSquares = null; lastFrom = lastTo = -1;
+    sfx("select"); render();
+  });
+  $("hintBtn").addEventListener("click", function () {
+    if (busy || gameOver || !humanTurn() || chainFrom >= 0) return;
+    var m = hintMove(board, turn, settings.forced, clock);
+    if (!m) return;
+    hintSquares = { from: m.from, to: m.path[1] };
+    selected = m.from; destinations = stepsFor(m.from);
+    sfx("select"); render();
+  });
+  $("doneBtn").addEventListener("click", function () {
+    if (chainFrom >= 0 && !settings.forced) finishTurn(false, true);
+  });
+  $("restartBtn").addEventListener("click", function () { if (!busy) newGame(); });
+  $("pauseBtn").addEventListener("click", function () {
+    $("pauseInfo").textContent = settings.mode === "ai"
+      ? "Vs Computer · " + settings.diff[0].toUpperCase() + settings.diff.slice(1) + (settings.forced ? " · must capture" : " · captures optional")
+      : "2 Players · pass and play" + (settings.forced ? " · must capture" : " · captures optional");
+    $("pauseOverlay").classList.remove("hidden");
+  });
+  $("resumeBtn").addEventListener("click", function () { $("pauseOverlay").classList.add("hidden"); });
+  $("pauseRestartBtn").addEventListener("click", function () { if (!busy) newGame(); });
+  $("muteBtn").addEventListener("click", function () {
+    settings.sound = !settings.sound; save(); syncMenu(); render();
+  });
+  function toMenu() {
+    $("gameScreen").classList.add("hidden");
+    $("endOverlay").classList.add("hidden");
+    $("pauseOverlay").classList.add("hidden");
+    $("menuScreen").classList.remove("hidden");
+    updateRecord();
+  }
+  $("menuBtn").addEventListener("click", toMenu);
+  $("pauseMenuBtn").addEventListener("click", toMenu);
+  $("endMenuBtn").addEventListener("click", toMenu);
+  $("againBtn").addEventListener("click", function () { newGame(); });
+
+  /* ---- menu ---- */
+  function syncMenu() {
+    Array.prototype.forEach.call($("modeSeg").children, function (b) {
+      b.classList.toggle("on", b.dataset.mode === settings.mode);
+    });
+    Array.prototype.forEach.call($("diffSeg").children, function (b) {
+      b.classList.toggle("on", b.dataset.diff === settings.diff);
+      b.disabled = settings.mode === "2p";
+    });
+    $("forcedToggle").checked = settings.forced;
+    $("soundToggle").checked = settings.sound;
+  }
+  function updateRecord() {
+    var r = settings.record;
+    $("recordLine").textContent = (r.w + r.d + r.l) > 0
+      ? "🏅 Vs Computer record — Won " + r.w + " · Drawn " + r.d + " · Lost " + r.l : "";
+  }
+  $("modeSeg").addEventListener("click", function (e) {
+    if (e.target.dataset.mode) { settings.mode = e.target.dataset.mode; save(); syncMenu(); sfx("select"); }
+  });
+  $("diffSeg").addEventListener("click", function (e) {
+    if (e.target.dataset.diff) { settings.diff = e.target.dataset.diff; save(); syncMenu(); sfx("select"); }
+  });
+  $("forcedToggle").addEventListener("change", function (e) { settings.forced = e.target.checked; save(); });
+  $("soundToggle").addEventListener("change", function (e) { settings.sound = e.target.checked; save(); if (settings.sound) sfx("select"); });
+  $("playBtn").addEventListener("click", function () {
+    sfx("king");
+    $("menuScreen").classList.add("hidden");
+    $("gameScreen").classList.remove("hidden");
+    newGame();
+  });
+
+  syncMenu(); updateRecord();
+  board = initialBoard(); turn = CORAL; clock = 0; history = [];
+  selected = -1; destinations = []; chainFrom = -1; busy = false; gameOver = false; lastFrom = lastTo = -1;
+})();
+</script>
+</body>
+</html>
